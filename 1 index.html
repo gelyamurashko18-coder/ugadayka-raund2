@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Чилл-шоу • Мурашки (Мутанты + Музыкальный замес)</title>
+<style>
+  :root {
+    --bg-dark: #0f0c1d;
+    --bg-card: #1b1633;
+    --accent: #ff477e;
+    --gold: #ffd166;
+    --cyan: #06d6a0;
+    --text: #f8f9fa;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+  body { background: radial-gradient(circle at top, #241b4b, var(--bg-dark)); color: var(--text); min-height: 100vh; overflow-x: hidden; }
+  #confetti-canvas { position: fixed; inset: 0; pointer-events: none; z-index: 100; }
+  .hidden { display: none !important; }
+  .gold { color: var(--gold); }
+  .cyan { color: var(--cyan); }
+
+  .btn {
+    background: #2b2352; color: var(--text); border: 1px solid var(--gold);
+    padding: 7px 13px; border-radius: 10px; cursor: pointer; font-weight: 600; transition: 0.2s; font-size: 0.88rem;
+  }
+  .btn:hover { background: var(--gold); color: #111; transform: translateY(-1px); }
+  .btn-pink { background: linear-gradient(135deg, #ff477e, #d90429); border: none; color: #fff; }
+  .btn-cyan { background: linear-gradient(135deg, #06d6a0, #118ab2); border: none; color: #081c15; }
+  .btn-gold { background: linear-gradient(135deg, #ffd166, #f77f00); border: none; color: #111; }
+  .input-dark { background: #120e24; border: 1px solid #483d8b; color: #fff; padding: 7px 10px; border-radius: 8px; }
+
+  /* ================= ЭКРАН ТЕЛЕВИЗОРА (?tv=1) ================= */
+  #tv-view { height: 100vh; display: flex; flex-direction: column; justify-content: space-between; padding: 18px; text-align: center; }
+  .tv-top { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--gold); padding-bottom: 10px; }
+  .tv-badge { background: var(--accent); padding: 6px 18px; border-radius: 20px; font-weight: 800; font-size: 1.15rem; }
+  .tv-stage { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 10px; }
+  .tv-level-pill { background: rgba(255, 209, 102, 0.16); border: 1px solid var(--gold); color: var(--gold); padding: 4px 16px; border-radius: 20px; font-weight: 800; font-size: 1.15rem; }
+  .tv-prompt-text { font-size: 2.1rem; font-weight: 700; max-width: 1050px; line-height: 1.3; }
+  .tv-media-box img, .tv-media-box video {
+    max-height: 46vh; max-width: 85vw; border-radius: 18px; border: 4px solid var(--gold);
+    box-shadow: 0 0 35px rgba(255, 209, 102, 0.35); transition: filter 0.6s ease;
+  }
+  .tv-audio-wave {
+    font-size: 3rem; background: var(--bg-card); border: 3px solid var(--cyan);
+    padding: 25px 50px; border-radius: 24px; animation: pulse 1.2s infinite;
+  }
+  @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.04); } }
+  .tv-answer { font-size: 2.2rem; font-weight: 900; color: var(--cyan); background: rgba(6, 214, 160, 0.14); padding: 10px 28px; border-radius: 16px; border: 2px solid var(--cyan); }
+  .tv-desc { font-size: 1.2rem; max-width: 920px; color: #e0fbfc; line-height: 1.35; }
+  .tv-maestro-bar {
+    background: linear-gradient(90deg, transparent, rgba(255, 71, 126, 0.32), transparent);
+    border-top: 1px solid var(--gold); border-bottom: 1px solid var(--gold);
+    padding: 8px 20px; font-size: 1.2rem; font-style: italic; margin: 6px 0;
+  }
+  .tv-scores { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 10px; }
+  .tv-player { background: var(--bg-card); border: 2px solid #3f3775; border-radius: 12px; padding: 8px; }
+  .tv-player.leader { border-color: var(--gold); box-shadow: 0 0 15px rgba(255, 209, 102, 0.4); }
+
+  /* ================= ПУЛЬТ ВЕДУЩЕГО (НОУТБУК) ================= */
+  #host-view { max-width: 1440px; margin: 0 auto; padding: 14px; }
+  .host-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; background: var(--bg-card); padding: 10px 16px; border-radius: 14px; border: 1px solid var(--gold); margin-bottom: 12px; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .tab { padding: 8px 14px; background: var(--bg-card); border: 1px solid #483d8b; color: #fff; border-radius: 10px; cursor: pointer; font-weight: 600; }
+  .tab.active { background: var(--gold); color: #111; border-color: var(--gold); }
+  .grid-main { display: grid; grid-template-columns: 2.1fr 1fr; gap: 14px; }
+  .box { background: rgba(27, 22, 51, 0.94); border: 1px solid #483d8b; border-radius: 14px; padding: 14px; }
+  .box h3 { color: var(--gold); margin-bottom: 10px; border-bottom: 1px solid rgba(255,209,102,0.25); padding-bottom: 6px; }
+  .card-preview { display: flex; gap: 14px; align-items: flex-start; background: #120e24; padding: 12px; border-radius: 12px; border: 1px solid var(--gold); margin: 10px 0; }
+  .card-preview img, .card-preview video { max-width: 220px; max-height: 190px; border-radius: 10px; border: 2px solid var(--cyan); }
+  .player-row { display: flex; justify-content: space-between; align-items: center; gap: 5px; background: #120e24; padding: 7px; border-radius: 10px; margin-bottom: 7px; border: 1px solid #352c63; }
+  .maestro-panel { background: #16112e; border: 1px solid var(--accent); border-radius: 12px; padding: 12px; margin-top: 12px; }
+  .ed-row { display: grid; grid-template-columns: 40px 160px 1fr 1fr auto auto; gap: 8px; align-items: center; padding: 8px; background: #120e24; border-radius: 8px; margin-bottom: 8px; border: 1px solid #352c63; }
+</style>
+</head>
+<body>
+
+<canvas id="confetti-canvas"></canvas>
+
+<!-- ==================== ЭКРАН ТЕЛЕВИЗОРА ==================== -->
+<div id="tv-view" class="hidden">
+  <div class="tv-top">
+    <div style="font-size:1.65rem; font-weight:900;" class="gold">🎉 ЧИЛЛ-ШОУ • СЕМЬЯ МУРАШЕК</div>
+    <div id="tv-round-badge" class="tv-badge">Раунд 1: Угадай Мутанта!</div>
+  </div>
+
+  <div class="tv-stage">
+    <div id="tv-level-pill" class="tv-level-pill">🟢 Лёгкий (1–2 балла)</div>
+    <div id="tv-media-container" class="tv-media-box"></div>
+    <div id="tv-question-text" class="tv-prompt-text">Готовы начать?</div>
+    <div id="tv-answer-box" class="tv-answer hidden"></div>
+    <div id="tv-desc-box" class="tv-desc hidden"></div>
+  </div>
+
+  <div class="tv-maestro-bar">
+    <span>🎙️ <strong>Маэстро:</strong></span>
+    <span id="tv-maestro-sub">Вечер угара и семейных мутантов объявляю открытым!</span>
+  </div>
+
+  <div id="tv-scoreboard" class="tv-scores"></div>
+</div>
+
+<!-- ==================== ПУЛЬТ ВЕДУЩЕГО ==================== -->
+<div id="host-view">
+  <div class="host-header">
+    <div>
+      <strong class="gold" style="font-size:1.15rem;">🎛️ Пульт «Чилл-шоу • Мурашки»</strong>
+      <span id="save-status" style="font-size:0.82rem; color:var(--cyan); margin-left:10px;">● Автосохранение</span>
+    </div>
+    <div style="display:flex; gap:7px; flex-wrap:wrap;">
+      <button class="btn btn-gold" onclick="openTV()">📺 Открыть экран ТВ</button>
+      <button class="btn" onclick="playSfx('fanfare')">🎺 Фанфары</button>
+      <button class="btn" onclick="playSfx('laugh')">😂 Смех зала</button>
+      <button class="btn" onclick="playSfx('drum')">🥁 Интрига</button>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('play', this)">🎮 Игра и Маэстро</button>
+    <button class="tab" onclick="switchTab('editor', this)">✏️ Редактор карточек и Медиа</button>
+    <button class="tab" onclick="switchTab('music', this)">🎵 Фоновый плеер (MP3/MP4)</button>
+    <button class="tab" onclick="switchTab('backup', this)">💾 Сохранение / Пак</button>
+  </div>
+
+  <!-- ВКЛАДКА 1: ИГРА И МАЭСТРО -->
+  <div id="tab-play" class="tab-content">
+    <div class="grid-main">
+      <div>
+        <div class="box">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+            <h3>Управление карточкой</h3>
+            <div style="display:flex; gap:6px;">
+              <button class="btn btn-pink" id="btn-r1" onclick="selectRound(0)">Раунд 1: Мутанты (<span id="cnt-r1">26</span>)</button>
+              <button class="btn" id="btn-r2" onclick="selectRound(1)">Раунд 2: Муз-замес (<span id="cnt-r2">16</span>)</button>
+            </div>
+          </div>
+
+          <div style="display:flex; align-items:center; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
+            <button class="btn" onclick="prevCard()">⬅️ Назад</button>
+            <select id="card-selector" class="input-dark" style="flex:1; min-width:220px;" onchange="jumpToCard(this.value)"></select>
+            <button class="btn btn-gold" onclick="nextCard()">Вперёд ➡️</button>
+          </div>
+
+          <div class="card-preview">
+            <div id="host-media-preview" style="min-width:150px; text-align:center;"></div>
+            <div style="flex:1;">
+              <div id="host-card-badge" class="gold" style="font-weight:bold; margin-bottom:5px;"></div>
+              <div id="host-card-q" style="font-size:1.05rem; margin-bottom:7px;"></div>
+              <div style="color:var(--cyan); font-weight:bold; margin-bottom:5px;">✅ Ответ: <span id="host-card-ans"></span></div>
+              <div id="host-card-desc" style="font-size:0.88rem; color:#ccc;"></div>
+            </div>
+          </div>
+
+          <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:10px;">
+            <button class="btn" id="btn-blur-less" onclick="reduceBlur()">🔍 Сделать чётче (-6px)</button>
+            <button class="btn" id="btn-blur-reset" onclick="resetBlur()">🌫️ Вернуть размытие (24px)</button>
+            <button class="btn btn-cyan" onclick="revealAnswer()">👁 Раскрыть ответ на ТВ + Салют!</button>
+            <button class="btn" onclick="maestroSpeakCurrentQ()">🔊 Озвучить вопрос</button>
+          </div>
+        </div>
+
+        <!-- ОКНО ГОЛОСА МАЭСТРО -->
+        <div class="maestro-panel">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:6px;">
+            <strong class="gold" style="font-size:1.05rem;">🎙️ Виртуальный ведущий Маэстро</strong>
+            <label style="font-size:0.88rem;"><input type="checkbox" id="maestro-tts-on" checked> Озвучка голосом</label>
+            <select id="maestro-voice-sel" class="input-dark" style="max-width:220px; font-size:0.82rem;"></select>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px;">
+            <button class="btn btn-pink" onclick="maestroJoke()">😏 Подколоть</button>
+            <button class="btn btn-cyan" onclick="maestroPraise()">👏 Похвалить</button>
+            <button class="btn" onclick="maestroLaugh()">😂 Посмеяться</button>
+            <button class="btn btn-gold" onclick="maestroIntrigue()">⏳ Нагнать интригу</button>
+            <button class="btn" onclick="window.speechSynthesis.cancel()">⏹ Тихо</button>
+          </div>
+          <div style="display:flex; gap:6px;">
+            <input type="text" id="maestro-custom-input" class="input-dark" style="flex:1;" placeholder="Напиши любую фразу — Маэстро озвучит её и выведет на ТВ...">
+            <button class="btn btn-gold" onclick="sayCustomMaestro()">Сказать</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Участники -->
+      <div class="box">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <h3>Участники и баллы</h3>
+          <button class="btn" style="padding:4px 10px;" onclick="addPlayer()">+ Игрок</button>
+        </div>
+        <div id="host-players"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ВКЛАДКА 2: РЕДАКТОР КАРТОЧЕК И МЕДИА -->
+  <div id="tab-editor" class="tab-content hidden">
+    <div class="box">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
+        <h3>Редактор раундов: меняй названия, вопросы, ответы, баллы и прикрепляй файлы</h3>
+        <div style="display:flex; gap:6px;">
+          <button class="btn btn-pink" id="ed-btn-r1" onclick="renderEditor(0)">Раунд 1: Мутанты</button>
+          <button class="btn" id="ed-btn-r2" onclick="renderEditor(1)">Раунд 2: Муз-замес</button>
+          <button class="btn btn-cyan" onclick="addNewCard()">+ Добавить карточку</button>
+        </div>
+      </div>
+      <div id="editor-list"></div>
+    </div>
+  </div>
+
+  <!-- ВКЛАДКА 3: ФОНОВЫЙ ПЛЕЕР -->
+  <div id="tab-music" class="tab-content hidden">
+    <div class="box">
+      <h3>🎵 Фоновый плеер (поддерживает MP3, WAV, M4A и видео MP4)</h3>
+      <input type="file" accept="audio/*,video/*" onchange="loadBgTrack(this)">
+      <div style="margin-top:15px;">
+        <video id="bg-media-player" controls style="width:100%; max-height:180px; background:#000; border-radius:10px;" class="hidden"></video>
+      </div>
+    </div>
+  </div>
+
+  <!-- ВКЛАДКА 4: СОХРАНЕНИЕ -->
+  <div id="tab-backup" class="tab-content hidden">
+    <div class="box">
+      <h3>💾 Автосохранение и резервный файл игры</h3>
+      <p style="color:#ccc; margin-bottom:12px;">Все отредактированные вопросы, картинки и музыка сохраняются автоматически. Скачай `.json` для полной страховки.</p>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <button class="btn btn-gold" onclick="exportPack()">⬇️ Скачать полный пак (.json)</button>
+        <label class="btn" style="cursor:pointer;">
+          ⬆️ Загрузить пак (.json)
+          <input type="file" accept=".json" style="display:none;" onchange="importPack(this)">
+        </label>
+        <button class="btn btn-pink" onclick="resetScoresOnly()">🔄 Сбросить только баллы</button>
+        <button class="btn btn-pink" onclick="factoryReset()">⚠️ Сбросить всё к стандартным карточкам</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const DEFAULT_GAME = {
+  players: [
+    { id: 1, name: "Ангелина", score: 0 },
+    { id: 2, name: "Матвей", score: 0 },
+    { id: 3, name: "Мама Оля", score: 0 },
+    { id: 4, name: "Папа Саша", score: 0 },
+    { id: 5, name: "Бабушка Лида", score: 0 }
+  ],
+  rounds: [
+    {
+      name: "Раунд 1: Угадай Мутанта!",
+      cards: [
+        { badge: "🟢 Лёгкий (1–2 балла)", question: "Кто этот король перьев и стразов и с кем его скрестили?", answer: "Филипп Киркоров + Павлин" },
+        { badge: "🟢 Лёгкий (1–2 балла)", question: "Угадайте натурального блондина и его пушистую вторую половину!", answer: "Николай Басков + Золотистый ретривер" },
+        { badge: "🟢 Лёгкий (1–2 балла)", question: "Кто крутит барабан и прячет призы за щеками?", answer: "Леонид Якубович + Хомяк" },
+        { badge: "🟢 Лёгкий (1–2 балла)", question: "Чей это фирменный прищур в тёмных очках?", answer: "Дмитрий Нагиев + Кот Сфинкс" },
+        { badge: "🟢 Лёгкий (1–2 балла)", question: "Кто поёт про рюмку водки на столе с такими перьями?", answer: "Григорий Лепс + Сова" },
+        { badge: "🟢 Лёгкий (1–2 балла)", question: "Максимально сочный и полосатый гибрид нашей эстрады!", answer: "Лолита + Арбуз" },
+        { badge: "🟢 Лёгкий (1–2 балла)", question: "Кто этот хитрый бородач, тащащий мандарин?", answer: "Михаил Галустян + Енот" },
+        { badge: "🟢 Лёгкий (1–2 балла)", question: "Примадонна в самом пушистом образе!", answer: "Алла Пугачёва + Пудель" },
+        { badge: "🟢 Лёгкий (1–2 балла)", question: "Зелёные ушки-трубочки и расстёгнутая рубашка — кто это?", answer: "Шрек + Стас Михайлов" },
+        { badge: "🟢 Лёгкий (1–2 балла)", question: "Главный белорусский супергерой с поднятой бровью!", answer: "Дуэйн «Скала» Джонсон + Картошка" },
+
+        { badge: "🔥 Хардкор 3–4 в 1 (3 балла)", question: "Мега-мутант №11: Назовите артиста, морское животное и два праздничных атрибута, из которых его собрали!", answer: "Игорь Николаев + Дельфин + Усы-бананы + Бокал шампанского" },
+        { badge: "🔥 Хардкор 3–4 в 1 (3 балла)", question: "Мега-мутант №12: Королева хайпа на одной ноге! Угадайте звезду, птицу и ещё две детали на картинке.", answer: "Ольга Бузова + Фламинго + Мороженое + Корона" },
+        { badge: "🔥 Хардкор 3–4 в 1 (3 балла)", question: "Мега-мутант №13: Тысяча чертей! Кто этот усатый персонаж и чем заменили его главный головной убор и оружие?", answer: "Михаил Боярский + Кот в сапогах + Пицца + Багет" },
+        { badge: "🔥 Хардкор 3–4 в 1 (3 балла)", question: "Мега-мутант №14: Привет из 90-х! Угадайте солиста, игрушку и два предмета в его лапах.", answer: "Сергей Жуков («Руки Вверх») + Плюшевый мишка + Магнитофон + Мандарин" },
+        { badge: "🔥 Хардкор 3–4 в 1 (3 балла)", question: "Мега-мутант №15: Народный размах! Назовите певицу, сказочную птицу и два съедобно-чайных элемента.", answer: "Надежда Кадышева + Жар-птица + Самовар + Ананас" },
+        { badge: "🔥 Хардкор 3–4 в 1 (3 балла)", question: "Мега-мутант №16: Слишком красив для этого мира! Угадайте артиста, мифическое существо и две детали его тренировки.", answer: "Александр Ревва (Артур Пирожков) + Кентавр + Зеркало + Сосиски" },
+        { badge: "🔥 Хардкор 3–4 в 1 (3 балла)", question: "Мега-мутант №17: Легенда советского кино! Кто это, с каким зверем его скрестили и что он тащит на плече?", answer: "Юрий Никулин + Собака + Бревно + Гирлянды" },
+        { badge: "🔥 Хардкор 3–4 в 1 (3 балла)", question: "Мега-мутант №18: Главная звезда любого застолья! Назовите артиста и три новогодних атрибута в образе.", answer: "Верка Сердючка + Новогодняя ёлка + Звезда + Баян" },
+        { badge: "🔥 Хардкор 3–4 в 1 (3 балла)", question: "Мега-мутант №19: Победитель Евровидения на максималках! Угадайте певца, ночного зверька и два предмета для выступления.", answer: "Дима Билан + Летучая мышь + Коньки + Скрипка" },
+        { badge: "🔥 Хардкор 3–4 в 1 (3 балла)", question: "Мега-мутант №20: В мире животных! Угадайте телеведущего, рептилию и два предмета у него в руках.", answer: "Николай Дроздов + Хамелеон + Кактус + Бинокль" },
+
+        { badge: "🎁 Семейный бонус (+5 баллов)", question: "Кто этот грозный борцун с пылинками и микробами, наводящий идеальный блеск?", answer: "Мама Оля — Супергерой идеальной чистоты (+5 баллов!)" },
+        { badge: "🎁 Семейный бонус (+5 баллов)", question: "Главный стратег на максимальном чилле: и починит всё, и книжку почитает!", answer: "Папа Саша — Железный философ вечера (+5 баллов!)" },
+        { badge: "🎁 Семейный бонус (+5 баллов)", question: "Именинник 19-го уровня! Главный паинька и заинька этой новогодней ночи!", answer: "Матвей — Кибер-звезда 31 декабря (+5 баллов!)" },
+        { badge: "🎁 Семейный бонус (+5 баллов)", question: "Главный режиссёр праздника в короне, который рулит всем этим шоу!", answer: "Ангелина — Босс-волшебница вечера (+5 баллов!)" },
+        { badge: "🎁 Семейный бонус (+5 баллов)", question: "Кто знает ответы на все вопросы ещё до того, как их задали?", answer: "Бабушка Лида — Мудрая Королева семьи (+5 баллов!)" },
+        { badge: "🎁 Финал раунда (+5 баллов всем!)", question: "Главная команда супергероев за одним праздничным столом!", answer: "Семья Мурашек в полном составе! (+5 баллов каждому!)" }
+      ]
+    },
+    {
+      name: "Раунд 2: Музыкальный замес",
+      cards: [
+        { badge: "📺 Реклама (1–2 балла)", question: "Рекламная пауза №1: Что именно здесь продают? (За полный слоган — +1 балл сверху!).", answer: "Coca-Cola («Праздник к нам приходит!»)" },
+        { badge: "📺 Реклама (1–2 балла)", question: "Рекламная пауза №2: Назовите продукт и двух главных паникёров этого ролика.", answer: "M&M's (Красный и Жёлтый: «Они настоящие! — Он настоящий!»)" },
+        { badge: "📺 Реклама (1–2 балла)", question: "Рекламная пауза №3: Какой напиток заставляет людей летать по квартире за зелёным дымком?", answer: "Кофе Jacobs Monarch («Аромагия сближает»)" },
+        { badge: "📺 Реклама (1–2 балла)", question: "Рекламная пауза №4: Пять нот, которые знает любой, кто хоть раз заезжал за картошкой ночью.", answer: "McDonald's / Mak.by («Парам-пам-пам»)" },
+        { badge: "🎤 Дуэт-легенда (2 балла)", question: "Вспомните официальное название этого легендарного дуэта, а не просто имена!", answer: "Smash!! (Сергей Лазарев и Влад Топалов)" },
+        { badge: "💃 Танцпол (2 балла)", question: "Без лишних слов: кто исполняет и в каком году вышел этот шедевр? (Погрешность ±2 года).", answer: "«Руки Вверх!» — «Крошка моя» (1998) / «18 мне уже» (2001)" },
+        { badge: "🌟 Звезда вечера (2 балла)", question: "Угадайте артиста за 3 секунды! Бонус +1 балл за фирменный танец с места.", answer: "Верка Сердючка («Всё будет хорошо» / «Новогодняя»)" },
+        { badge: "🎸 Родной вайб (2 балла)", question: "Родной вайб! Назовите группу и точное название этой песни.", answer: "«Ляпис Трубецкой» («Капитал» / «В платье белом»)" },
+        { badge: "🎅 Классика (2 балла)", question: "Классика жанра. Кто зачитывает этот легендарный куплет в красной шубе?", answer: "«Дискотека Авария» — «Новогодняя»" },
+        { badge: "🎶 Караоке-батл (2 балла)", question: "Проверка на знание базы: пропеть следующие две строчки без единой ошибки в словах!", answer: "«В лесу родилась ёлочка... Зимой и летом стройная, зелёная была!»" },
+        { badge: "🎶 Караоке-батл (2 балла)", question: "Продолжаем строчку максимально пафосным голосом!", answer: "Филипп Киркоров — «Цвет настроения синий» («...внутри Мартини, а в руках бикини!»)" },
+        { badge: "🎬 Кинохит (2 балла)", question: "Из какого фильма песня и какие слова идут дальше после паузы?", answer: "«Иван Васильевич меняет профессию» — «Звенит январская вьюга» («...неужели ты ко мне верю и не верю!»)" },
+        { badge: "🎤 Хор застолья (2 балла)", question: "Главная песня всех застолий. Задача простая: не сфальшивить на припеве!", answer: "МакSим — «Знаешь ли ты»" },
+        { badge: "🔄 Перевёртыш (+3 балла)", question: "Хардкор-реверс №1 (+3 балла): что за зимний хит звучит задом наперёд?", answer: "Перевёрнутый зимний хит" },
+        { badge: "🔄 Перевёртыш (+3 балла)", question: "Хардкор-реверс №2 (+3 балла): включаем режим экстрасенсов — угадайте исполнителя и трек!", answer: "Перевёрнутый современный хит" },
+        { badge: "🔥 ФИНАЛЬНЫЙ ХИТ (+5 баллов)", question: "МИРОВАЯ ПРЕМЬЕРА (+5 баллов)! Угадайте с первых секунд, про кого этот новогодний хит!", answer: "«МурАшки зажигают (Всё будет хорошо!)» — Гимн семьи Мурашек!", description: "Главный семейный гимн в стиле Верки Сердючки про идеальный уют, тазик оливье, блеск чистоты от мамы Оли, спокойствие папы Саши, тепло бабушки Лиды, 19-летнего паиньку-заиньку Матвея и режиссёра праздника Ангелину!" }
+      ]
+    }
+  ]
+};
+
+const MAESTRO_PHRASES = {
+  jokes: [
+    "Ха-ха-ха! Вот это версия! Сразу видно — люди хорошо подготовились к салатам!",
+    "Ой, не смешите мои блёстки! Попробуйте ещё раз, пока я добрый!",
+    "Это было очень смело. Совершенно мимо, но максимально артистично!",
+    "Такое ощущение, что кто-то уже начал провожать старый год раньше времени!"
+  ],
+  praise: [
+    "Браво! Маэстро снимает шляпу и аплодирует стоя!",
+    "В яблочко! Вот это глаз-алмаз и музыкальный слух!",
+    "Фантастика! Забирайте свои заслуженные баллы под бурные аплодисменты!",
+    "Семья Мурашек в очередной раз доказывает, что им всё по плечу!"
+  ],
+  laughs: [
+    "Ха-ха-ха-ха! Ой, я не могу, держите меня семеро!",
+    "Аха-ха-ха! Вот это кадр! Надо срочно распечатать и повесить на холодильник!",
+    "Хи-хи-хи! Ну вы даёте, я чуть микрофон не выронил от смеха!"
+  ],
+  intrigue: [
+    "Внимание на экран... Барабанная дробь... Кто же первым раскусит этот шедевр?",
+    "Так-так-так, прищурились, включили фантазию... Интрига нарастает!",
+    "Не торопитесь, здесь всё не так просто, как кажется на первый взгляд!"
+  ]
+};
+
+const isTV = new URLSearchParams(window.location.search).get('tv') === '1';
+const channel = new BroadcastChannel('chill_show_murashki_v4');
+
+let state = {
+  data: JSON.parse(JSON.stringify(DEFAULT_GAME)),
+  roundIdx: 0,
+  cardIdx: 0,
+  blur: 24,
+  revealed: false,
+  maestroText: "Вечер угара и семейных мутантов объявляю открытым!"
+};
+let editorRoundIdx = 0;
+
+/* ================= INDEXED DB ================= */
+function openDB() {
+  return new Promise((res, rej) => {
+    const r = indexedDB.open('ChillShowMurashkiV4', 1);
+    r.onupgradeneeded = e => e.target.result.createObjectStore('store');
+    r.onsuccess = e => res(e.target.result);
+    r.onerror = e => rej(e);
+  });
+}
+async function saveDB() {
+  if (isTV) return;
+  const db = await openDB();
+  db.transaction('store', 'readwrite').objectStore('store').put(state.data, 'gameData');
+}
+async function loadDB() {
+  try {
+    const db = await openDB();
+    return new Promise(res => {
+      const r = db.transaction('store', 'readonly').objectStore('store').get('gameData');
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => res(null);
+    });
+  } catch (e) { return null; }
+}
+
+function sync(fx = '') {
+  saveDB();
+  channel.postMessage({ state, fx });
+  if (!isTV) renderHost();
+}
+
+channel.onmessage = e => {
+  if (isTV) {
+    state = e.data.state;
+    renderTV(e.data.fx);
+  }
+};
+
+/* ================= ЗВУКИ, ГОЛОС МАЭСТРО И КОНФЕТТИ ================= */
+let audioCtx = null;
+function playSfx(type) {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  const now = audioCtx.currentTime;
+  const tone = (f, d, t = 'triangle', delay = 0) => {
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = t; o.frequency.setValueAtTime(f, now + delay);
+    g.gain.setValueAtTime(0.25, now + delay);
+    g.gain.exponentialRampToValueAtTime(0.001, now + delay + d);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(now + delay); o.stop(now + delay + d);
+  };
+  if (type === 'fanfare') [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.35, 'triangle', i * 0.1));
+  if (type === 'whoosh') { tone(300, 0.2, 'sine', 0); tone(650, 0.25, 'sine', 0.08); }
+  if (type === 'laugh') [440, 370, 420, 340, 390].forEach((f, i) => tone(f, 0.11, 'sine', i * 0.09));
+  if (type === 'drum') for (let i = 0; i < 10; i++) tone(130 + Math.random() * 250, 0.08, 'triangle', i * 0.05);
+}
+
+function populateVoices() {
+  const sel = document.getElementById('maestro-voice-sel');
+  if (!sel) return;
+  const voices = window.speechSynthesis.getVoices().filter(v => v.lang.includes('ru') || v.lang.includes('en'));
+  sel.innerHTML = voices.map((v, i) => `<option value="${i}">${v.name}</option>`).join('');
+}
+window.speechSynthesis.onvoiceschanged = populateVoices;
+
+function maestroSay(text) {
+  state.maestroText = text;
+  sync();
+  if (isTV) return;
+  const on = document.getElementById('maestro-tts-on')?.checked;
+  if (!on || !('speechSynthesis' in window)) return;
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  const voices = window.speechSynthesis.getVoices().filter(v => v.lang.includes('ru') || v.lang.includes('en'));
+  const idx = document.getElementById('maestro-voice-sel')?.value || 0;
+  if (voices[idx]) u.voice = voices[idx];
+  u.rate = 1.06;
+  u.pitch = 0.92;
+  window.speechSynthesis.speak(u);
+}
+
+function maestroJoke() { playSfx('laugh'); maestroSay(MAESTRO_PHRASES.jokes[Math.floor(Math.random() * MAESTRO_PHRASES.jokes.length)]); }
+function maestroPraise() { playSfx('fanfare'); maestroSay(MAESTRO_PHRASES.praise[Math.floor(Math.random() * MAESTRO_PHRASES.praise.length)]); }
+function maestroLaugh() { playSfx('laugh'); maestroSay(MAESTRO_PHRASES.laughs[Math.floor(Math.random() * MAESTRO_PHRASES.laughs.length)]); }
+function maestroIntrigue() { playSfx('drum'); maestroSay(MAESTRO_PHRASES.intrigue[Math.floor(Math.random() * MAESTRO_PHRASES.intrigue.length)]); }
+function maestroSpeakCurrentQ() { maestroSay(state.data.rounds[state.roundIdx].cards[state.cardIdx].question); }
+function sayCustomMaestro() {
+  const inp = document.getElementById('maestro-custom-input');
+  if (inp.value.trim()) { maestroSay(inp.value.trim()); inp.value = ''; }
+}
+
+function confetti() {
+  const c = document.getElementById('confetti-canvas'), ctx = c.getContext('2d');
+  c.width = window.innerWidth; c.height = window.innerHeight;
+  const p = Array.from({ length: 120 }, () => ({
+    x: Math.random() * c.width, y: Math.random() * -c.height,
+    c: ['#ff477e', '#ffd166', '#06d6a0', '#ffffff'][Math.floor(Math.random() * 4)],
+    vy: Math.random() * 4 + 2
+  }));
+  let f = 0;
+  (function loop() {
+    ctx.clearRect(0, 0, c.width, c.height);
+    p.forEach(i => { ctx.fillStyle = i.c; ctx.fillRect(i.x, i.y, 9, 15); i.y += i.vy; });
+    if (++f < 170) requestAnimationFrame(loop); else ctx.clearRect(0, 0, c.width, c.height);
+  })();
+}
+
+/* ================= УПРАВЛЕНИЕ ВЕДУЩЕГО ================= */
+function openTV() {
+  window.open(window.location.pathname + '?tv=1', 'ChillTV', 'width=1280,height=720');
+  setTimeout(() => sync(), 600);
+}
+
+function switchTab(name, btn) {
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+  document.getElementById('tab-' + name).classList.remove('hidden');
+  document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  if (name === 'editor') renderEditor(editorRoundIdx);
+}
+
+function selectRound(rIdx) {
+  state.roundIdx = rIdx;
+  state.cardIdx = 0;
+  state.blur = rIdx === 0 ? 24 : 0;
+  state.revealed = false;
+  document.getElementById('btn-r1').classList.toggle('btn-pink', rIdx === 0);
+  document.getElementById('btn-r2').classList.toggle('btn-pink', rIdx === 1);
+  playSfx('whoosh');
+  maestroSay(`Переходим к этапу: ${state.data.rounds[rIdx].name}!`);
+}
+
+function jumpToCard(idx) {
+  state.cardIdx = parseInt(idx);
+  state.blur = state.roundIdx === 0 ? 24 : 0;
+  state.revealed = false;
+  playSfx('whoosh');
+  sync();
+}
+
+function nextCard() {
+  const max = state.data.rounds[state.roundIdx].cards.length - 1;
+  if (state.cardIdx < max) jumpToCard(state.cardIdx + 1);
+}
+
+function prevCard() {
+  if (state.cardIdx > 0) jumpToCard(state.cardIdx - 1);
+}
+
+function reduceBlur() {
+  state.blur = Math.max(0, state.blur - 6);
+  playSfx('whoosh');
+  sync();
+}
+
+function resetBlur() {
+  state.blur = 24;
+  sync();
+}
+
+function revealAnswer() {
+  state.blur = 0;
+  state.revealed = true;
+  const card = state.data.rounds[state.roundIdx].cards[state.cardIdx];
+  playSfx('fanfare');
+  confetti();
+  maestroSay(`Внимание, правильный ответ: ${card.answer}`);
+  sync('confetti');
+}
+
+function addScore(id, delta) {
+  const p = state.data.players.find(x => x.id === id);
+  if (p) { p.score += delta; sync(); }
+}
+
+function addPlayer() {
+  state.data.players.push({ id: Date.now(), name: "Гость", score: 0 });
+  sync();
+}
+
+function removePlayer(id) {
+  state.data.players = state.data.players.filter(x => x.id !== id);
+  sync();
+}
+
+function renderHost() {
+  document.getElementById('cnt-r1').textContent = state.data.rounds[0].cards.length;
+  document.getElementById('cnt-r2').textContent = state.data.rounds[1].cards.length;
+
+  const round = state.data.rounds[state.roundIdx];
+  if (state.cardIdx >= round.cards.length) state.cardIdx = Math.max(0, round.cards.length - 1);
+  const card = round.cards[state.cardIdx];
+
+  const sel = document.getElementById('card-selector');
+  sel.innerHTML = round.cards.map((c, i) => `<option value="${i}" ${i === state.cardIdx ? 'selected' : ''}>#${i + 1} [${c.badge || ''}] — ${c.answer} ${c.mediaData ? '📎' : ''}</option>`).join('');
+
+  document.getElementById('host-card-badge').textContent = `${round.name} • Карточка ${state.cardIdx + 1} из ${round.cards.length} • ${card.badge || ''} ${state.roundIdx === 0 ? `(Размытие: ${state.blur}px)` : ''}`;
+  document.getElementById('host-card-q').textContent = card.question;
+  document.getElementById('host-card-ans').textContent = card.answer;
+  document.getElementById('host-card-desc').textContent = card.description || '';
+
+  const mBox = document.getElementById('host-media-preview');
+  if (card.mediaData) {
+    if (card.mediaType === 'image') mBox.innerHTML = `<img src="${card.mediaData}">`;
+    else if (card.mediaType === 'video') mBox.innerHTML = `<video src="${card.mediaData}" controls></video>`;
+    else mBox.innerHTML = `<audio src="${card.mediaData}" controls style="width:210px;"></audio>`;
+  } else {
+    mBox.innerHTML = `<div style="padding:18px; border:1px dashed #666; border-radius:10px; font-size:0.82rem; color:#aaa;">Файл не прикреплён<br>(Вкладка «Редактор»)</div>`;
+  }
+
+  document.getElementById('btn-blur-less').classList.toggle('hidden', state.roundIdx !== 0);
+  document.getElementById('btn-blur-reset').classList.toggle('hidden', state.roundIdx !== 0);
+
+  document.getElementById('host-players').innerHTML = state.data.players.map((p, idx) => `
+    <div class="player-row">
+      <input type="text" class="input-dark" style="width:115px;" value="${p.name}" onchange="state.data.players[${idx}].name = this.value; sync();">
+      <div style="display:flex; gap:3px; align-items:center;">
+        <button class="btn" style="padding:3px 6px;" onclick="addScore(${p.id}, -1)">-1</button>
+        <strong class="gold" style="min-width:26px; text-align:center;">${p.score}</strong>
+        <button class="btn btn-cyan" style="padding:3px 6px;" onclick="addScore(${p.id}, 1)">+1</button>
+        <button class="btn" style="padding:3px 6px;" onclick="addScore(${p.id}, 2)">+2</button>
+        <button class="btn btn-gold" style="padding:3px 6px;" onclick="addScore(${p.id}, 3)">+3</button>
+        <button class="btn btn-pink" style="padding:3px 6px;" onclick="addScore(${p.id}, 5)">+5</button>
+        <button class="btn" style="padding:3px 5px; border-color:#666;" onclick="removePlayer(${p.id})">✖</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+/* ================= ПОЛНЫЙ РЕДАКТОР КАРТОЧЕК И МЕДИА ================= */
+function renderEditor(rIdx) {
+  editorRoundIdx = rIdx;
+  document.getElementById('ed-btn-r1').classList.toggle('btn-pink', rIdx === 0);
+  document.getElementById('ed-btn-r2').classList.toggle('btn-pink', rIdx === 1);
+  const cards = state.data.rounds[rIdx].cards;
+
+  document.getElementById('editor-list').innerHTML = cards.map((c, idx) => `
+    <div class="ed-row">
+      <strong>#${idx + 1}</strong>
+      <input type="text" class="input-dark" value="${(c.badge || '').replace(/"/g, '&quot;')}" placeholder="Плашка / баллы"
+             onchange="state.data.rounds[${rIdx}].cards[${idx}].badge = this.value; sync();">
+      <input type="text" class="input-dark" value="${c.question.replace(/"/g, '&quot;')}" placeholder="Текст вопроса на ТВ"
+             onchange="state.data.rounds[${rIdx}].cards[${idx}].question = this.value; sync();">
+      <input type="text" class="input-dark" value="${c.answer.replace(/"/g, '&quot;')}" placeholder="Правильный ответ"
+             onchange="state.data.rounds[${rIdx}].cards[${idx}].answer = this.value; sync();">
+      <label class="btn btn-gold" style="cursor:pointer; white-space:nowrap;">
+        ${c.mediaData ? '✅ Файл (' + c.mediaType + ')' : '📎 Файл'}
+        <input type="file" accept="image/*,video/*,audio/*" style="display:none;" onchange="attachFile(${rIdx}, ${idx}, this)">
+      </label>
+      <button class="btn btn-pink" onclick="deleteCard(${rIdx}, ${idx})" title="Удалить карточку">🗑️</button>
+    </div>
+  `).join('');
+}
+
+function addNewCard() {
+  state.data.rounds[editorRoundIdx].cards.push({
+    badge: editorRoundIdx === 0 ? "🟢 Новый мутант (2 балла)" : "🎶 Новый трек (2 балла)",
+    question: "Введите текст вопроса для телевизора...",
+    answer: "Введите правильный ответ..."
+  });
+  sync();
+  renderEditor(editorRoundIdx);
+}
+
+function deleteCard(rIdx, idx) {
+  if (state.data.rounds[rIdx].cards.length <= 1) return alert("В раунде должна остаться хотя бы одна карточка!");
+  if (!confirm(`Удалить карточку #${idx + 1}?`)) return;
+  state.data.rounds[rIdx].cards.splice(idx, 1);
+  sync();
+  renderEditor(rIdx);
+}
+
+function attachFile(rIdx, cIdx, input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const card = state.data.rounds[rIdx].cards[cIdx];
+    card.mediaData = reader.result;
+    card.mediaType = file.type.startsWith('image') ? 'image' : file.type.startsWith('video') ? 'video' : 'audio';
+    sync();
+    renderEditor(rIdx);
+  };
+  reader.readAsDataURL(file);
+}
+
+function loadBgTrack(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const player = document.getElementById('bg-media-player');
+  player.src = URL.createObjectURL(file);
+  player.classList.remove('hidden');
+  player.play();
+}
+
+function exportPack() {
+  const blob = new Blob([JSON.stringify(state.data)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'Chill_Show_Murashki_Final.json';
+  a.click();
+}
+
+function importPack(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const r = new FileReader();
+  r.onload = () => {
+    state.data = JSON.parse(r.result);
+    sync();
+    alert('Пак успешно загружен!');
+  };
+  r.readAsText(file);
+}
+
+function resetScoresOnly() {
+  if (!confirm('Обнулить баллы всех игроков и перейти к 1-й карточке?')) return;
+  state.data.players.forEach(p => p.score = 0);
+  state.roundIdx = 0; state.cardIdx = 0; state.blur = 24; state.revealed = false;
+  sync();
+}
+
+async function factoryReset() {
+  if (!confirm('Вернуть все стандартные карточки (удалив добавленные и загруженные файлы)?')) return;
+  state.data = JSON.parse(JSON.stringify(DEFAULT_GAME));
+  state.roundIdx = 0; state.cardIdx = 0; state.blur = 24; state.revealed = false;
+  sync();
+}
+
+/* ================= ЭКРАН ТЕЛЕВИЗОРА ================= */
+function renderTV(fx = '') {
+  if (fx === 'confetti') confetti();
+  const round = state.data.rounds[state.roundIdx];
+  const card = round.cards[state.cardIdx] || round.cards[0];
+
+  document.getElementById('tv-round-badge').textContent = `${round.name} (${state.cardIdx + 1}/${round.cards.length})`;
+  document.getElementById('tv-level-pill').textContent = card.badge || '';
+  document.getElementById('tv-question-text').textContent = card.question;
+  document.getElementById('tv-maestro-sub').textContent = state.maestroText;
+
+  const mBox = document.getElementById('tv-media-container');
+  if (card.mediaData) {
+    if (card.mediaType === 'image') {
+      mBox.innerHTML = `<img src="${card.mediaData}" style="filter: blur(${state.blur}px);">`;
+    } else if (card.mediaType === 'video') {
+      mBox.innerHTML = `<video src="${card.mediaData}" autoplay controls style="filter: blur(${state.blur}px);"></video>`;
+    } else {
+      mBox.innerHTML = `<div class="tv-audio-wave">🎵 СЛУШАЕМ ВНИМАТЕЛЬНО! 🔊</div>`;
+    }
+  } else {
+    mBox.innerHTML = state.roundIdx === 1 ? `<div class="tv-audio-wave">🎶 МУЗЫКАЛЬНЫЙ РАУНД 🎤</div>` : '';
+  }
+
+  const ansBox = document.getElementById('tv-answer-box');
+  const descBox = document.getElementById('tv-desc-box');
+  if (state.revealed) {
+    ansBox.textContent = `✅ ${card.answer}`;
+    ansBox.classList.remove('hidden');
+    if (card.description) {
+      descBox.textContent = card.description;
+      descBox.classList.remove('hidden');
+    } else {
+      descBox.classList.add('hidden');
+    }
+  } else {
+    ansBox.classList.add('hidden');
+    descBox.classList.add('hidden');
+  }
+
+  const maxScore = Math.max(...state.data.players.map(p => p.score));
+  document.getElementById('tv-scoreboard').innerHTML = state.data.players.map(p => `
+    <div class="tv-player ${p.score === maxScore && maxScore > 0 ? 'leader' : ''}">
+      <div style="font-weight:700; font-size:1.05rem;">${p.score === maxScore && maxScore > 0 ? '👑 ' : ''}${p.name}</div>
+      <div class="gold" style="font-size:1.6rem; font-weight:900;">${p.score}</div>
+    </div>
+  `).join('');
+}
+
+/* ================= ЗАПУСК ================= */
+(async function init() {
+  populateVoices();
+  const saved = await loadDB();
+  if (saved) state.data = saved;
+  if (isTV) {
+    document.getElementById('host-view').classList.add('hidden');
+    document.getElementById('tv-view').classList.remove('hidden');
+    renderTV();
+  } else {
+    renderHost();
+  }
+})();
+</script>
+</body>
+</html>
